@@ -18,6 +18,8 @@ const categoryDefs: CategoryDef[] = [
   { name: "下裝", nameEn: "BOTTOMS", image: "/images/ui/Categories_B.JPG", slug: "bottoms", href: "/products?category=bottoms" },
   { name: "外套", nameEn: "OUTERWEAR", image: "/images/ui/Categories_New_O.JPG", slug: "outerwear", href: "/products?category=outerwear" },
   { name: "配飾", nameEn: "ACCESSORIES", image: "/images/ui/Categories_A.jpeg", slug: "accessories", href: "/products?category=accessories" },
+  { name: "BELITHE設計師系列", nameEn: "DESIGNER SERIES", image: "/images/ui/Categories_Belithe.jpg", slug: "belithe", href: "/products?category=belithe" },
+  { name: "SALE", nameEn: "SPECIAL OFFER", image: "/images/ui/Categories_Sale.jpg", slug: "sale", href: "/products?category=sale" },
 ];
 
 export default function CategoryGrid() {
@@ -55,29 +57,31 @@ export default function CategoryGrid() {
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {categoryDefs.map((cat, index) => {
             const count = counts[cat.slug] ?? 0;
             return (
-              <FadeIn key={cat.name} delay={index * 100}>
-                <Link href={cat.href} className="group relative block aspect-[3/4] overflow-hidden">
+              <FadeIn key={cat.slug} delay={index * 80}>
+                <Link href={cat.href} className="group relative block aspect-[3/4] overflow-hidden bg-gray-100">
                   <Image
                     src={cat.image}
                     alt={cat.name}
                     fill
-                    sizes="(max-width: 1024px) 50vw, 25vw"
+                    sizes="(max-width: 1024px) 50vw, 33vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-700"
                   />
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-500" />
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+                  <div className="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition-colors duration-500" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-3 text-center">
                     <p
-                      className="text-[10px] tracking-[0.4em] text-white/60 mb-2"
+                      className="text-[10px] tracking-[0.35em] text-white/70 mb-2"
                       style={{ fontFamily: '"Montserrat", sans-serif' }}
                     >
                       {cat.nameEn}
                     </p>
-                    <h3 className="text-lg md:text-xl tracking-wider font-medium">{cat.name}</h3>
-                    <p className="text-xs text-white/60 mt-2">{count} 件商品</p>
+                    <h3 className="text-base sm:text-lg md:text-xl tracking-wider font-medium leading-snug">
+                      {cat.name}
+                    </h3>
+                    <p className="text-xs text-white/70 mt-2">{count} 件商品</p>
                   </div>
                 </Link>
               </FadeIn>

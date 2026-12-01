@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Trash2, Save, Upload, ImageIcon } from 'lucide-react';
+import { X, Plus, Trash2, Save, Upload, ImageIcon, Check } from 'lucide-react';
 
 export interface AdminProduct {
   id?: string;
@@ -13,6 +13,7 @@ export interface AdminProduct {
   originalPrice?: number | null;
   originalPriceHkd?: number | null;
   category: string;
+  tags?: string[];
   material?: string | null;
   hemService?: boolean;
   sizeInfo?: string | null;
@@ -34,6 +35,7 @@ interface ProductFormState {
   productNo: string;
   name: string;
   category: string;
+  tags: string[];
   priceHkd: string;
   originalPriceHkd: string;
   description: string;
@@ -71,10 +73,16 @@ const CATEGORIES = [
   { key: 'accessories', label: '配飾' },
 ];
 
+const SPECIAL_COLLECTIONS = [
+  { key: 'belithe', label: 'BELITHE設計師系列', desc: '同時展示於 BELITHE 設計師專區' },
+  { key: 'sale', label: 'SALE', desc: '同時展示於 SALE 特惠專區' },
+] as const;
+
 const EMPTY_FORM: ProductFormState = {
   productNo: '',
   name: '',
   category: 'tops',
+  tags: [],
   priceHkd: '',
   originalPriceHkd: '',
   description: '',
@@ -141,6 +149,7 @@ export default function ProductEditorModal({
         productNo: product.productNo || '',
         name: product.name || '',
         category: product.category || 'tops',
+        tags: Array.isArray(product.tags) ? product.tags : [],
         priceHkd: String(product.priceHkd ?? (product.price ? product.price / 100 : '')),
         originalPriceHkd: product.originalPriceHkd
           ? String(product.originalPriceHkd)
@@ -196,9 +205,17 @@ export default function ProductEditorModal({
 
   if (!isOpen) return null;
 
-  if (!isOpen) return null;
-
   const imageUrls = form.imagesText.split('\n').map((s) => s.trim()).filter(Boolean);
+
+  const toggleCollectionTag = (tagKey: string) => {
+    setForm((prev) => {
+      const exists = prev.tags.includes(tagKey);
+      const nextTags = exists
+        ? prev.tags.filter((t) => t !== tagKey)
+        : [...prev.tags, tagKey];
+      return { ...prev, tags: nextTags };
+    });
+  };
 
   const handleUploadImages = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -282,6 +299,7 @@ export default function ProductEditorModal({
       productNo: form.productNo.trim() || null,
       name: form.name.trim(),
       category: form.category,
+      tags: form.tags,
       priceHkd: form.priceHkd,
       originalPriceHkd: form.originalPriceHkd ? form.originalPriceHkd : null,
       description: form.description,
@@ -343,7 +361,7 @@ export default function ProductEditorModal({
               />
             </label>
             <label className="block">
-              <span className="text-xs text-gray-500 tracking-wider">分類 *</span>
+              <span className="text-xs text-gray-500 tracking-wider">主分類 *（服裝類型）</span>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -379,6 +397,49 @@ export default function ProductEditorModal({
                 />
               </label>
             </div>
+          </div>
+
+          {/* 跨分類專區展示（可複選，不影響主分類） */}
+          <div className="border border-gray-100 rounded-lg p-4 bg-gray-50/70 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-gray-700 tracking-wider">
+                額外展示專區（可複選，勾選後會同時出現在主分類及以下專區）
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {SPECIAL_COLLECTIONS.map((col) => {
+                const checked = form.tags.includes(col.key);
+                return (
+                  <button
+                    key={col.key}
+                    type="button"
+                    onClick={() => toggleCollectionTag(col.key)}
+                    className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-all ${
+                      checked
+                        ? 'border-black bg-white shadow-sm'
+                        : 'border-gray-200 bg-white/60 hover:border-gray-400'
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-colors ${
+                        checked ? 'bg-black border-black text-white' : 'border-gray-300 bg-white'
+                      }`}
+                    >
+                      {checked && <Check className="w-3 h-3" />}
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-gray-900 tracking-wider">{col.label}</p>
+                      <p className="text-[11px] text-gray-400 mt-0.5">{col.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            {form.tags.includes('sale') && !form.originalPriceHkd && (
+              <p className="text-[11px] text-amber-600">
+                提示：已勾選 SALE 專區，建議同步在上方填寫「原價 (HK$)」，前台商品卡片會自動顯示劃線原價。
+              </p>
+            )}
           </div>
 
           <label className="block">

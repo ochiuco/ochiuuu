@@ -53,6 +53,12 @@ function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
     throw new Error('請選擇有效分類');
   }
 
+  let tags: string[] | undefined;
+  if (body.tags !== undefined) {
+    if (!Array.isArray(body.tags)) throw new Error('專區標籤格式無效');
+    tags = [...new Set(body.tags.map((t) => String(t).trim()).filter(Boolean))];
+  }
+
   const priceHkd = body.priceHkd ?? body.price;
   const price =
     priceHkd !== undefined && priceHkd !== null && priceHkd !== ''
@@ -64,7 +70,6 @@ function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
 
   let originalPrice: number | null | undefined = undefined;
   if (body.originalPriceHkd !== undefined || body.originalPrice !== undefined) {
-    // 若明確傳 originalPriceHkd（含 null 表示清空），優先使用；勿用 ?? 否則 null 會誤落到 originalPrice
     const raw =
       body.originalPriceHkd !== undefined ? body.originalPriceHkd : body.originalPrice;
     if (raw === null || raw === '' || raw === undefined) {
@@ -131,6 +136,7 @@ function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
   return {
     name: name || undefined,
     category: category || undefined,
+    tags,
     description,
     material,
     sizeInfo,
@@ -165,6 +171,7 @@ const productSelect = {
   originalPrice: true,
   category: true,
   tag: true,
+  tags: true,
   material: true,
   hemService: true,
   sizeInfo: true,
@@ -234,6 +241,7 @@ export async function POST(request: NextRequest) {
       data: {
         name: parsed.name!,
         category: parsed.category!,
+        tags: parsed.tags ?? [],
         description: parsed.description || '',
         material: parsed.material || null,
         sizeInfo: parsed.sizeInfo || null,
@@ -300,6 +308,7 @@ export async function PATCH(request: NextRequest) {
       data: {
         ...(parsed.name && { name: parsed.name }),
         ...(parsed.category && { category: parsed.category }),
+        ...(parsed.tags !== undefined && { tags: parsed.tags }),
         ...(parsed.description !== undefined && { description: parsed.description }),
         ...(parsed.material !== undefined && { material: parsed.material || null }),
         ...(parsed.sizeInfo !== undefined && { sizeInfo: parsed.sizeInfo || null }),
