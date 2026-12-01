@@ -74,7 +74,7 @@ const CATEGORIES = [
 ];
 
 const SPECIAL_COLLECTIONS = [
-  { key: 'belithe', label: 'BELITHE設計師系列', desc: '同時展示於 BELITHE 設計師專區' },
+  { key: 'belithe', label: 'BELITHE設計', desc: '同時展示於 BELITHE設計 專區' },
   { key: 'sale', label: 'SALE', desc: '同時展示於 SALE 特惠專區' },
 ] as const;
 

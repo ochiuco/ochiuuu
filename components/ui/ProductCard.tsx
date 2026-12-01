@@ -17,6 +17,7 @@ export interface Product {
   image: string;
   hoverImage?: string;
   tag?: string | null;
+  collections?: string[];
   colors?: { name: string; value: string }[];
   sizes?: string[];
 }
@@ -24,6 +25,32 @@ export interface Product {
 interface ProductCardProps {
   product: Product;
   index?: number;
+}
+
+function parsePrice(value?: string): number {
+  if (!value) return NaN;
+  const cleaned = value.replace(/[^0-9.]/g, '');
+  return parseFloat(cleaned);
+}
+
+function getDiscountBadge(price?: string, originalPrice?: string): string | null {
+  const current = parsePrice(price);
+  const original = parsePrice(originalPrice);
+
+  if (
+    !Number.isFinite(current) ||
+    !Number.isFinite(original) ||
+    original <= 0 ||
+    current <= 0 ||
+    current >= original
+  ) {
+    return null;
+  }
+
+  const discount = Math.round((current / original) * 10);
+  if (discount >= 10) return 'SALE';
+  if (discount <= 1) return '1折';
+  return `${discount}折`;
 }
 
 export default function ProductCard({ product, index = 0 }: ProductCardProps) {
@@ -46,6 +73,13 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
   const isWishlisted = wishlistIds.includes(productId);
 
   const hasQuickInfo = product.colors && product.colors.length > 0 && product.sizes && product.sizes.length > 0;
+
+  // 折扣小牌計算
+  const discountBadge = getDiscountBadge(product.price, product.originalPrice);
+  const isSaleTag = product.tag?.trim().toUpperCase() === 'SALE';
+  const isInSaleCollection = product.collections?.includes('sale') ?? false;
+  const saleLabel = discountBadge || (isSaleTag || isInSaleCollection ? 'SALE' : null);
+  const normalTag = product.tag && !isSaleTag ? product.tag : null;
 
   const handleMouseEnter = () => {
     if (leaveTimerRef.current) {
@@ -181,10 +215,20 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
             />
           )}
 
-          {product.tag && (
-            <span className="absolute top-3 left-3 px-3 py-1 bg-black text-white text-[10px] tracking-widest z-10">
-              {product.tag}
-            </span>
+          {/* 左上角標籤（折扣小牌 / 一般標籤） */}
+          {(saleLabel || normalTag) && (
+            <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 z-10">
+              {saleLabel && (
+                <span className="px-3 py-1 bg-[#F7D9E0] text-[#7D3A49] text-[10px] font-medium tracking-widest">
+                  {saleLabel}
+                </span>
+              )}
+              {normalTag && (
+                <span className="px-3 py-1 bg-black text-white text-[10px] tracking-widest">
+                  {normalTag}
+                </span>
+              )}
+            </div>
           )}
 
           {/* 收藏按鈕 */}
