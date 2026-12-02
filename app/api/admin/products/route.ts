@@ -1,8 +1,8 @@
 // app/api/admin/products/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import jwt from 'jsonwebtoken';
 import { Prisma } from '@prisma/client';
+import jwt from 'jsonwebtoken';
 
 const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || 'ochiu-admin-secret-key';
 
@@ -158,7 +158,7 @@ function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
     tag: body.tag === null || body.tag === '' ? null : (typeof body.tag === 'string' ? body.tag : undefined),
     sizeGuide:
       body.sizeGuide !== undefined && body.sizeGuide !== null && typeof body.sizeGuide === 'object'
-        ? body.sizeGuide
+        ? (body.sizeGuide as unknown as Prisma.InputJsonValue)
         : undefined,
   };
 }
@@ -249,13 +249,13 @@ export async function POST(request: NextRequest) {
         productNo: parsed.productNo || null,
         price: parsed.price ?? 0,
         originalPrice: parsed.originalPrice ?? null,
-        colors,
+        colors: colors as unknown as Prisma.InputJsonValue,
         colorImages:
           body.colorImages && typeof body.colorImages === 'object'
-            ? (body.colorImages as Prisma.InputJsonValue)
+            ? (body.colorImages as unknown as Prisma.InputJsonValue)
             : Prisma.DbNull,
         sizes,
-        stock,
+        stock: stock as unknown as Prisma.InputJsonValue,
         images,
         hoverImage: parsed.hoverImage || images[1] || images[0],
         care: parsed.care ?? [],
@@ -273,4 +273,113 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ product: formatProduct(created) });
   } catch (error) {
     const message = error instanceof Error ? error.message : '創建商品失敗';
-    return NextResponse.json({
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!verifyAdmin(request)) {
+    return NextResponse.json({ error: '未授權' }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const { productId } = body;
+
+    if (!productId) {
+      return NextResponse.json({ error: '缺少 productId' }, { status: 400 });
+    }
+
+    const existing = await prisma.product.findUnique({ where: { id: productId } });
+    if (!existing) {
+      return NextResponse.json({ error: '商品不存在' }, { status: 404 });
+    }
+
+    const parsed = parseProductPayload(body, false);
+    const colors = (parsed.colors ?? existing.colors) as ColorInput[];
+    const sizes = parsed.sizes ?? existing.sizes;
+    const stock =
+      parsed.stock ??
+      (parsed.colors || parsed.sizes
+        ? buildStockMap(colors, sizes, existing.stock as Record<string, number>)
+        : undefined);
+
+    const updated = await prisma.product.update({
+      where: { id: productId },
+      data: {
+        ...(parsed.name && { name: parsed.name }),
+        ...(parsed.category && { category: parsed.category }),
+        ...(parsed.tags !== undefined && { tags: parsed.tags }),
+        ...(parsed.description !== undefined && { description: parsed.description }),
+        ...(parsed.material !== undefined && { material: parsed.material || null }),
+        ...(parsed.sizeInfo !== undefined && { sizeInfo: parsed.sizeInfo || null }),
+        ...(parsed.productNo !== undefined && { productNo: parsed.productNo || null }),
+        ...(parsed.price !== undefined && { price: parsed.price }),
+        ...(parsed.originalPrice !== undefined && { originalPrice: parsed.originalPrice }),
+        ...(parsed.colors && { colors: parsed.colors as unknown as Prisma.InputJsonValue }),
+        ...(parsed.sizes && { sizes: parsed.sizes }),
+        ...(stock && { stock: stock as unknown as Prisma.InputJsonValue }),
+        ...(parsed.images && { images: parsed.images }),
+        ...(parsed.hoverImage !== undefined && {
+          hoverImage: parsed.hoverImage || parsed.images?.[0] || existing.images[0],
+        }),
+        ...(parsed.care && { care: parsed.care }),
+        ...(parsed.details && { details: parsed.details }),
+        ...(parsed.hemService !== undefined && { hemService: parsed.hemService }),
+        ...(parsed.isActive !== undefined && { isActive: parsed.isActive }),
+        ...(parsed.isBestSeller !== undefined && { isBestSeller: parsed.isBestSeller }),
+        ...(parsed.isNew !== undefined && { isNew: parsed.isNew }),
+        ...(parsed.tag !== undefined && { tag: parsed.tag }),
+        ...(parsed.sizeGuide !== undefined && { sizeGuide: parsed.sizeGuide }),
+        ...(body.colorImages !== undefined && {
+          colorImages:
+            body.colorImages === null
+              ? Prisma.DbNull
+              : (body.colorImages as unknown as Prisma.InputJsonValue),
+        }),
+      },
+      select: productSelect,
+    });
+
+    return NextResponse.json({ product: formatProduct(updated) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '更新商品失敗';
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!verifyAdmin(request)) {
+    return NextResponse.json({ error: '未授權' }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const productId = searchParams.get('productId') || (await request.json().catch(() => ({}))).productId;
+
+    if (!productId) {
+      return NextResponse.json({ error: '缺少 productId' }, { status: 400 });
+    }
+
+    const orderItemCount = await prisma.orderItem.count({ where: { productId } });
+    if (orderItemCount > 0) {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
+      return NextResponse.json({
+        success: true,
+        softDeleted: true,
+        message: '商品已有訂單關聯，已改為下架（保留歷史訂單）',
+      });
+    }
+
+    await prisma.wishlist.deleteMany({ where: { productId } });
+    await prisma.product.delete({ where: { id: productId } });
+
+    return NextResponse.json({ success: true, softDeleted: false, message: '商品已刪除' });
+  } catch (error) {
+    console.error('刪除商品失敗：', error);
+    return NextResponse.json({ error: '刪除商品失敗' }, { status: 500 });
+  }
+}
