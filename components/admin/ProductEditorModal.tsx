@@ -115,6 +115,20 @@ function buildStockKeys(colors: { name: string }[], sizes: string[]) {
   return keys;
 }
 
+function pruneColorImages(
+  colorImages: Record<string, string[]>,
+  predicate: (url: string) => boolean
+): Record<string, string[]> {
+  const next: Record<string, string[]> = {};
+  for (const [color, urls] of Object.entries(colorImages)) {
+    const filtered = (urls || []).filter(predicate);
+    if (filtered.length > 0) {
+      next[color] = filtered;
+    }
+  }
+  return next;
+}
+
 export default function ProductEditorModal({
   product,
   isOpen,
@@ -207,6 +221,11 @@ export default function ProductEditorModal({
 
   const imageUrls = form.imagesText.split('\n').map((s) => s.trim()).filter(Boolean);
 
+  // 合併主圖列表與顏色圖庫中的所有不重複圖片，確保任何殘留舊圖都能在縮圖區看見並刪除
+  const allPreviewUrls = Array.from(
+    new Set([...imageUrls, ...Object.values(form.colorImages).flat().filter(Boolean)])
+  );
+
   const toggleCollectionTag = (tagKey: string) => {
     setForm((prev) => {
       const exists = prev.tags.includes(tagKey);
@@ -214,6 +233,52 @@ export default function ProductEditorModal({
         ? prev.tags.filter((t) => t !== tagKey)
         : [...prev.tags, tagKey];
       return { ...prev, tags: nextTags };
+    });
+  };
+
+  // 一鍵徹底移除指定圖片（同步從 images、colorImages 與 hoverImage 移除）
+  const handleRemoveImage = (targetUrl: string) => {
+    setForm((prev) => {
+      const nextImages = prev.imagesText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter((u) => u && u !== targetUrl);
+
+      const nextColorImages = pruneColorImages(prev.colorImages, (u) => u !== targetUrl);
+
+      const nextHover =
+        prev.hoverImage.trim() === targetUrl
+          ? nextImages[1] || nextImages[0] || ''
+          : prev.hoverImage;
+
+      return {
+        ...prev,
+        imagesText: nextImages.join('\n'),
+        colorImages: nextColorImages,
+        hoverImage: nextHover,
+      };
+    });
+  };
+
+  // 手動編輯圖片 URL 文字框時，同步清理已被刪除的 colorImages 與 hoverImage
+  const handleImagesTextChange = (value: string) => {
+    const nextUrls = value.split('\n').map((s) => s.trim()).filter(Boolean);
+    const allowedSet = new Set(nextUrls);
+
+    setForm((prev) => {
+      const nextColorImages = pruneColorImages(prev.colorImages, (u) => allowedSet.has(u));
+      const trimmedHover = prev.hoverImage.trim();
+      const nextHover =
+        trimmedHover && !allowedSet.has(trimmedHover)
+          ? nextUrls[1] || nextUrls[0] || ''
+          : prev.hoverImage;
+
+      return {
+        ...prev,
+        imagesText: value,
+        colorImages: nextColorImages,
+        hoverImage: nextHover,
+      };
     });
   };
 
@@ -238,10 +303,7 @@ export default function ProductEditorModal({
     try {
       const body = new FormData();
       body.set('productNo', productNo);
-      const existingUrls = [
-        ...new Set([...imageUrls, ...Object.values(form.colorImages).flat()]),
-      ];
-      body.set('existingUrls', JSON.stringify(existingUrls));
+      body.set('existingUrls', JSON.stringify(allPreviewUrls));
       Array.from(fileList).forEach((file) => body.append('files', file));
 
       const res = await fetch('/api/admin/upload', {
@@ -272,7 +334,7 @@ export default function ProductEditorModal({
         ...prev,
         imagesText: mergedImages.join('\n'),
         colorImages: nextColorImages,
-        hoverImage: prev.hoverImage.trim() || mergedImages[0] || '',
+        hoverImage: prev.hoverImage.trim() || mergedImages[1] || mergedImages[0] || '',
       }));
     } catch {
       setUploadError('網絡錯誤，上傳失敗');
@@ -285,14 +347,13 @@ export default function ProductEditorModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const images = form.imagesText.split('\n').map((s) => s.trim()).filter(Boolean);
+    const allowedSet = new Set(images);
     const colors = form.colors.filter((c) => c.name.trim());
 
-    let colorImages = { ...form.colorImages };
+    let colorImages = pruneColorImages(form.colorImages, (u) => allowedSet.has(u));
     if (colors.length === 1 && colors[0].name.trim()) {
       const colorName = colors[0].name.trim();
-      if (!colorImages[colorName]?.length) {
-        colorImages = { ...colorImages, [colorName]: images };
-      }
+      colorImages = { ...colorImages, [colorName]: images };
     }
 
     const payload: Record<string, unknown> = {
@@ -306,7 +367,7 @@ export default function ProductEditorModal({
       material: form.material,
       sizeInfo: form.sizeInfo,
       images,
-      hoverImage: form.hoverImage.trim() || images[0] || '',
+      hoverImage: form.hoverImage.trim() || images[1] || images[0] || '',
       care: form.careText.split('\n').map((s) => s.trim()).filter(Boolean),
       details: form.detailsText.split('\n').map((s) => s.trim()).filter(Boolean),
       hemService: form.hemService,
@@ -399,7 +460,7 @@ export default function ProductEditorModal({
             </div>
           </div>
 
-          {/* 跨分類專區展示（可複選，不影響主分類） */}
+          {/* 跨分類專區展示 */}
           <div className="border border-gray-100 rounded-lg p-4 bg-gray-50/70 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-gray-700 tracking-wider">
@@ -437,7 +498,7 @@ export default function ProductEditorModal({
             </div>
             {form.tags.includes('sale') && !form.originalPriceHkd && (
               <p className="text-[11px] text-amber-600">
-                提示：已勾選 SALE 專區，建議同步在上方填寫「原價 (HK$)」，前台商品卡片會自動顯示劃線原價。
+                提示：已勾選 SALE 專區，建議同步在上方填寫「原價 (HK$)」，前台商品卡片會自動顯示劃線原價與折數。
               </p>
             )}
           </div>
@@ -474,7 +535,7 @@ export default function ProductEditorModal({
           <div className="border border-gray-100 rounded-lg p-4 space-y-4 bg-gray-50">
             <div className="flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-gray-500" />
-              <span className="text-xs font-medium tracking-wider text-gray-700">商品圖片</span>
+              <span className="text-xs font-medium tracking-wider text-gray-700">商品圖片（點擊縮圖右上角 × 可直接刪除）</span>
             </div>
             <p className="text-[11px] text-gray-500 leading-relaxed">
               上傳後會自動命名為 <span className="font-mono">OC00024.JPG</span>、<span className="font-mono">OC00024_1.JPG</span>… 並寫入下方列表，無需手動改檔名。
@@ -526,12 +587,21 @@ export default function ProductEditorModal({
               <p className="text-xs text-red-600">{uploadError}</p>
             )}
 
-            {imageUrls.length > 0 && (
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {imageUrls.map((url) => (
-                  <div key={url} className="relative aspect-square bg-white border border-gray-200 rounded overflow-hidden">
+            {allPreviewUrls.length > 0 && (
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
+                {allPreviewUrls.map((url) => (
+                  <div key={url} className="group relative aspect-square bg-white border border-gray-200 rounded overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt="" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(url)}
+                      title="刪除此圖片"
+                      aria-label="刪除此圖片"
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-red-600 transition-colors shadow"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -543,7 +613,7 @@ export default function ProductEditorModal({
             <textarea
               rows={3}
               value={form.imagesText}
-              onChange={(e) => setForm({ ...form, imagesText: e.target.value })}
+              onChange={(e) => handleImagesTextChange(e.target.value)}
               placeholder="上傳後會自動出現在此"
               className="mt-1 w-full border border-gray-200 px-3 py-2 text-sm font-mono focus:border-black focus:outline-none rounded"
             />

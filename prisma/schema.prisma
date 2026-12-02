@@ -184,3 +184,9 @@ model OrderEvent {
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
