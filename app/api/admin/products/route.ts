@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import jwt from 'jsonwebtoken';
+import { Prisma } from '@prisma/client';
 
 const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || 'ochiu-admin-secret-key';
 
@@ -251,8 +252,8 @@ export async function POST(request: NextRequest) {
         colors,
         colorImages:
           body.colorImages && typeof body.colorImages === 'object'
-            ? body.colorImages
-            : null,
+            ? (body.colorImages as Prisma.InputJsonValue)
+            : Prisma.DbNull,
         sizes,
         stock,
         images,
