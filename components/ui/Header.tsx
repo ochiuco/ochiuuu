@@ -6,6 +6,7 @@ import { Menu, Search, ShoppingBag, Package, User, X } from 'lucide-react';
 import CartDrawer from './CartDrawer';
 import SearchOverlay from './SearchOverlay';
 import CartBadge from './CartBadge';
+import PromoBanner from './PromoBanner';
 
 const navItems = [
   { label: '最新系列', href: '/products?filter=new' },
@@ -33,6 +34,9 @@ export default function Header() {
 
   return (
     <>
+      {/* 頂部聖誕優惠跑馬燈（向下滑動時會隨頁面自然捲走） */}
+      <PromoBanner />
+
       <header className="sticky top-0 z-50 bg-white flex items-center justify-between p-4 md:px-8 lg:px-12 border-b border-gray-100 h-16 text-black">
         
         {/* 左側：漢堡菜單（移動端）/ 導航連結（桌面端） */}

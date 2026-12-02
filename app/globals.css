@@ -37,3 +37,21 @@ html {
   background-color: #000;
   color: #fff;
 }
+
+/* 頂部聖誕優惠橫幅向左無縫滾動 */
+@keyframes ochiu-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ochiu-marquee-track {
+  animation: ochiu-marquee 26s linear infinite;
+}
+
+.ochiu-marquee-track:hover {
+  animation-play-state: paused;
+}

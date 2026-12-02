@@ -159,7 +159,6 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           body: JSON.stringify({ email, productId }),
         });
         if (!res.ok) {
-          // revert
           addWishlistId(productId);
         }
       } else {
@@ -170,12 +169,10 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           body: JSON.stringify({ email, productId }),
         });
         if (!res.ok) {
-          // revert
           removeWishlistId(productId);
         }
       }
     } catch {
-      // revert on network error
       if (isWishlisted) {
         addWishlistId(productId);
       } else {
@@ -215,11 +212,11 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
             />
           )}
 
-          {/* 左上角標籤（折扣小牌 / 一般標籤） */}
+          {/* 左上角標籤（半透明淺粉果凍折扣牌 / 一般標籤） */}
           {(saleLabel || normalTag) && (
             <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 z-10">
               {saleLabel && (
-                <span className="px-3 py-1 bg-[#F7D9E0] text-[#7D3A49] text-[10px] font-medium tracking-widest">
+                <span className="px-3 py-1 rounded-[3px] bg-[#F8C8D6]/55 backdrop-blur-md border border-white/60 shadow-[0_2px_10px_rgba(244,182,198,0.28),inset_0_1px_1px_rgba(255,255,255,0.7)] text-[#7A3547] text-[10px] font-medium tracking-widest">
                   {saleLabel}
                 </span>
               )}
