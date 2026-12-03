@@ -36,6 +36,7 @@ import {
   Crown,
 } from 'lucide-react';
 import ProductEditorModal, { AdminProduct } from '@/components/admin/ProductEditorModal';
+import PromoBannerSettings from '@/components/admin/PromoBannerSettings';
 
 /* ====== 尺碼指南類型 ====== */
 interface SizeGuideData {
@@ -100,8 +101,8 @@ export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // 訂單管理
-  const [activeTab, setActiveTab] = useState<'stats' | 'orders' | 'products' | 'promo' | 'members'>('stats');
+  // 分頁狀態（已新增 banner 橫幅管理）
+  const [activeTab, setActiveTab] = useState<'stats' | 'orders' | 'products' | 'promo' | 'members' | 'banner'>('stats');
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [orderFilter, setOrderFilter] = useState<string>('pending_payment');
@@ -184,7 +185,7 @@ export default function AdminPage() {
   const isOrderSelfPickup = (order: any): boolean => {
     const method = (order.shippingMethod || '').toLowerCase().trim();
     return (
-      method === 'store_pickup' || 
+      method === 'store_pickup' ||
       method === 'pickup' ||
       method === 'self_pickup' ||
       method === 'self-pickup' ||
@@ -830,7 +831,7 @@ export default function AdminPage() {
     pickup: '門市自取',
     self_pickup: '門市自取',
     'self-pickup': '門市自取',
-    sf_locker: '順豐自提櫃',   
+    sf_locker: '順豐自提櫃',
     sf_delivery: '順豐到家',
     sf_express: '順豐速遞',
     standard: '標準配送',
@@ -870,7 +871,7 @@ export default function AdminPage() {
         </div>
 
         {/* Tab 切換 */}
-        <div className="flex gap-1 mb-8 bg-white rounded-lg p-1 w-fit">
+        <div className="flex flex-wrap gap-1 mb-8 bg-white rounded-lg p-1 w-fit">
           <button
             onClick={() => setActiveTab('stats')}
             className={`px-5 py-2.5 text-xs tracking-widest rounded transition-colors ${
@@ -921,7 +922,24 @@ export default function AdminPage() {
           >
             會員管理
           </button>
+          <button
+            onClick={() => setActiveTab('banner')}
+            className={`px-5 py-2.5 text-xs tracking-widest rounded transition-colors ${
+              activeTab === 'banner'
+                ? 'bg-black text-white'
+                : 'text-gray-500 hover:text-black'
+            }`}
+          >
+            橫幅管理
+          </button>
         </div>
+
+        {/* ============ 橫幅管理 Tab ============ */}
+        {activeTab === 'banner' && (
+          <div className="space-y-4">
+            <PromoBannerSettings getToken={getToken} />
+          </div>
+        )}
 
         {/* ============ 訂單管理 Tab ============ */}
         {activeTab === 'orders' && (
