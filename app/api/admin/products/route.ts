@@ -39,18 +39,54 @@ function buildStockMap(
 }
 
 function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
-  const category = typeof body.category === 'string' ? body.category.trim() : '';
-  const description = typeof body.description === 'string' ? body.description : '';
-  const material = typeof body.material === 'string' ? body.material : '';
-  const sizeInfo = typeof body.sizeInfo === 'string' ? body.sizeInfo : '';
-  const productNo = typeof body.productNo === 'string' ? body.productNo.trim() : '';
-  const hoverImage = typeof body.hoverImage === 'string' ? body.hoverImage.trim() : '';
+  const name =
+    body.name !== undefined && typeof body.name === 'string'
+      ? body.name.trim()
+      : undefined;
+  const category =
+    body.category !== undefined && typeof body.category === 'string'
+      ? body.category.trim()
+      : undefined;
+
+  // 關鍵修復：只有明確傳入欄位時才解析，未傳入保持 undefined，避免局部 PATCH 清空舊資料
+  const description =
+    body.description !== undefined
+      ? typeof body.description === 'string'
+        ? body.description
+        : ''
+      : undefined;
+  const material =
+    body.material !== undefined
+      ? typeof body.material === 'string'
+        ? body.material
+        : ''
+      : undefined;
+  const sizeInfo =
+    body.sizeInfo !== undefined
+      ? typeof body.sizeInfo === 'string'
+        ? body.sizeInfo
+        : ''
+      : undefined;
+  const productNo =
+    body.productNo !== undefined
+      ? typeof body.productNo === 'string'
+        ? body.productNo.trim()
+        : ''
+      : undefined;
+  const hoverImage =
+    body.hoverImage !== undefined
+      ? typeof body.hoverImage === 'string'
+        ? body.hoverImage.trim()
+        : ''
+      : undefined;
 
   if (isCreate && !name) {
     throw new Error('請填寫商品名稱');
   }
-  if (isCreate && !VALID_CATEGORIES.includes(category as typeof VALID_CATEGORIES[number])) {
+  if (
+    isCreate &&
+    (!category || !VALID_CATEGORIES.includes(category as typeof VALID_CATEGORIES[number]))
+  ) {
     throw new Error('請選擇有效分類');
   }
 
@@ -141,7 +177,7 @@ function parseProductPayload(body: Record<string, unknown>, isCreate: boolean) {
     description,
     material,
     sizeInfo,
-    productNo: productNo || undefined,
+    productNo,
     hoverImage,
     price,
     originalPrice,
@@ -321,7 +357,7 @@ export async function PATCH(request: NextRequest) {
         ...(stock && { stock: stock as unknown as Prisma.InputJsonValue }),
         ...(parsed.images && { images: parsed.images }),
         ...(parsed.hoverImage !== undefined && {
-          hoverImage: parsed.hoverImage || parsed.images?.[0] || existing.images[0],
+          hoverImage: parsed.hoverImage || parsed.images?.[0] || existing.images[0] || null,
         }),
         ...(parsed.care && { care: parsed.care }),
         ...(parsed.details && { details: parsed.details }),

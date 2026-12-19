@@ -328,7 +328,7 @@ export default function ProductDetailPage() {
             </FadeIn>
 
             <FadeIn delay={100}>
-              <p className="text-sm text-gray-600 leading-relaxed">
+              <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
                 {product.description}
               </p>
             </FadeIn>
