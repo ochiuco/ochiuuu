@@ -1,4 +1,3 @@
-
 // lib/airwallex.ts
 // Airwallex 收款核心庫（AlipayHK + WeChat Pay HK）
 //
@@ -144,7 +143,72 @@ export async function retrieveAirwallexPaymentIntent(
   return (await res.json()) as AirwallexPaymentIntent;
 }
 
-// lib/airwallex.ts 新增部分
+// 直接以 AlipayHK 確認 PaymentIntent，取得跳轉網址（跳過 Airwallex 託管收銀台）
+export interface ConfirmAlipayHKParams {
+  intentId: string;
+  flow: 'webqr' | 'mobile_web';
+  osType?: 'ios' | 'android';
+  returnUrl?: string;
+}
+
+export interface AirwallexNextAction {
+  type?: string;
+  url?: string;
+  method?: string;
+  qrcode?: string;
+  fallback_url?: string;
+  [key: string]: unknown;
+}
+
+export interface AirwallexConfirmedIntent extends AirwallexPaymentIntent {
+  next_action?: AirwallexNextAction;
+}
+
+export async function confirmAirwallexAlipayHK(
+  params: ConfirmAlipayHKParams
+): Promise<AirwallexConfirmedIntent> {
+  const token = await getAccessToken();
+
+  const alipayhkOptions: Record<string, string> = {
+    flow: params.flow,
+  };
+  if (params.flow === 'mobile_web' && params.osType) {
+    alipayhkOptions.os_type = params.osType;
+  }
+
+  const body: Record<string, unknown> = {
+    request_id: generateRequestId(),
+    payment_method: {
+      type: 'alipayhk',
+      alipayhk: alipayhkOptions,
+    },
+  };
+
+  if (params.returnUrl) {
+    body.return_url = params.returnUrl;
+  }
+
+  const res = await fetch(
+    `${getApiBase()}/api/v1/pa/payment_intents/${params.intentId}/confirm`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    }
+  );
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Airwallex 確認 AlipayHK 付款失敗（${res.status}）：${text}`);
+  }
+
+  return (await res.json()) as AirwallexConfirmedIntent;
+}
+
+// 保留舊的 Checkout Session 函數以防其他地方引用
 export interface CreateCheckoutSessionParams {
   amountCents: number;
   currency: string;
@@ -155,7 +219,7 @@ export interface CreateCheckoutSessionParams {
 
 export interface AirwallexCheckoutSession {
   id: string;
-  url: string; // 👈 這是 Hosted Payment Page 的支付連結
+  url: string;
   status: string;
   amount: number;
   currency: string;
@@ -179,7 +243,7 @@ export async function createAirwallexCheckoutSession(
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
-      'x-api-version': '2026-05-29', // 👈 Checkout Session 功能需要此 API 版本
+      'x-api-version': '2026-05-29',
     },
     body: JSON.stringify({
       request_id: generateRequestId(),

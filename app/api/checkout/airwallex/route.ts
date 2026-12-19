@@ -1,7 +1,10 @@
 // app/api/checkout/airwallex/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { createAirwallexCheckoutSession } from '@/lib/airwallex';
+import {
+  createAirwallexPaymentIntent,
+  confirmAirwallexAlipayHK,
+} from '@/lib/airwallex';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,34 +41,58 @@ export async function POST(request: NextRequest) {
 
     const returnUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/checkout/success?order_id=${order.id}&provider=airwallex`;
 
-    // 👈 呼叫新建立的 Checkout Session API
-    const checkoutSession = await createAirwallexCheckoutSession({
+    // 判斷裝置：手機走 mobile_web 直接喚起 AlipayHK App；電腦走 webqr 直接開掃碼頁
+    const userAgent = request.headers.get('user-agent') || '';
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(userAgent);
+    const osType: 'ios' | 'android' = /Android/i.test(userAgent) ? 'android' : 'ios';
+    const flow = isMobile ? 'mobile_web' : 'webqr';
+
+    // 1. 建立 PaymentIntent
+    const intent = await createAirwallexPaymentIntent({
       amountCents: order.totalAmount,
       currency: 'HKD',
       merchantOrderId: order.orderNumber,
-      successUrl: returnUrl,
+      returnUrl,
       metadata: {
         orderId: order.id,
         orderNumber: order.orderNumber,
       },
     });
 
-    // 記錄 Airwallex checkout session id，方便對賬與 webhook 對應
+    // 2. 直接指定 AlipayHK 確認付款，跳過 Airwallex 選單頁
+    const confirmed = await confirmAirwallexAlipayHK({
+      intentId: intent.id,
+      flow,
+      osType: isMobile ? osType : undefined,
+      returnUrl,
+    });
+
+    console.log("🚀 AlipayHK confirmed:", { intentId: intent.id, flow });
+
+    const redirectUrl =
+      confirmed.next_action?.url || confirmed.next_action?.fallback_url || '';
+
+    if (!redirectUrl) {
+      throw new Error(
+        `Airwallex 未回傳 AlipayHK 跳轉網址，next_action：${JSON.stringify(confirmed.next_action)}`
+      );
+    }
+
+    // 記錄 Airwallex PaymentIntent ID，方便對賬與 webhook 對應
     await prisma.order.update({
       where: { id: order.id },
-      data: { paymentId: checkoutSession.id },
+      data: { paymentId: intent.id },
     });
 
-    // 👈 回傳 url 給前端
-    // 回傳所有常見網址欄位別名，確保前端 100% 讀得到
+    // 回傳所有常見網址欄位別名，確保前端讀得到
     return NextResponse.json({
       success: true,
-      url: checkoutSession.url,
-      checkoutUrl: checkoutSession.url,
-      paymentUrl: checkoutSession.url,
-      redirectUrl: checkoutSession.url,
+      id: intent.id,
+      url: redirectUrl,
+      checkoutUrl: redirectUrl,
+      paymentUrl: redirectUrl,
+      redirectUrl,
     });
-
   } catch (error) {
     console.error('Airwallex Checkout 失敗：', error);
     const message = error instanceof Error ? error.message : '創建支付失敗';
