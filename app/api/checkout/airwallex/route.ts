@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const userAgent = request.headers.get('user-agent') || '';
     const isMobile = /iPhone|iPad|iPod|Android/i.test(userAgent);
     const osType: 'ios' | 'android' = /Android/i.test(userAgent) ? 'android' : 'ios';
-    const flow = isMobile ? 'mobile_web' : 'webqr';
+    const flow = isMobile ? 'mobile_web' : 'qrcode';
 
     // 1. 建立 PaymentIntent
     const intent = await createAirwallexPaymentIntent({

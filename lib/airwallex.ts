@@ -146,7 +146,7 @@ export async function retrieveAirwallexPaymentIntent(
 // 直接以 AlipayHK 確認 PaymentIntent，取得跳轉網址（跳過 Airwallex 託管收銀台）
 export interface ConfirmAlipayHKParams {
   intentId: string;
-  flow: 'webqr' | 'mobile_web';
+  flow: 'qrcode' | 'mobile_web';
   osType?: 'ios' | 'android';
   returnUrl?: string;
 }
