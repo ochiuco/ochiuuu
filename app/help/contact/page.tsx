@@ -65,10 +65,10 @@ export default function ContactPage() {
                   <div>
                     <p className="text-xs text-gray-400 tracking-wider mb-1">電子郵箱</p>
                     <a
-                      href="mailto:ochiuuu@gmail.com"
+                      href="mailto:ochiuuuuu@gmail.com"
                       className="text-sm text-black hover:underline tracking-wider"
                     >
-                      ochiuuu@gmail.com
+                      ochiuuuuu@gmail.com
                     </a>
                   </div>
                 </div>

@@ -4,7 +4,7 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const WORKSHOP_ADDRESS = '荔枝角青山道688-690號嘉名工廠大廈B座10樓B室21號房';
-const BRAND_EMAIL = 'ochiuuu@gmail.com';
+const BRAND_EMAIL = 'ochiuuuuu@gmail.com';
 
 interface OrderEmailData {
   orderNumber: string;
@@ -100,6 +100,7 @@ export async function sendPickupReadyEmail(
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: toEmail,
       subject: `[O'chiu] 您的訂單已備妥，請到門市取貨`,
       html,
@@ -209,6 +210,7 @@ export async function sendSFShippedEmail(
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: toEmail,
       subject: `[O'chiu] 您的訂單已由順豐寄出！`,
       html,
@@ -561,6 +563,7 @@ export async function sendShippingNotificationEmail(data: ShippingNotificationEm
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: data.email,
       subject,
       html,
@@ -703,6 +706,7 @@ export async function sendPaymentReceiptEmail(data: OrderEmailData): Promise<voi
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: data.email,
       subject: `收款憑證 - ${data.orderNumber} | O'CHIU`,
       html: buildReceiptEmailHtml(data),
@@ -723,6 +727,7 @@ export async function sendOrderConfirmationEmail(data: OrderEmailData): Promise<
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: data.email,
       subject: `訂單確認 - ${data.orderNumber} | O'CHIU`,
       html: buildReceiptEmailHtml(data),
@@ -784,6 +789,7 @@ export async function sendVerificationEmail(data: VerificationEmailData): Promis
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: data.email,
       subject: `郵箱驗證碼 - O'CHIU`,
       html,
@@ -851,6 +857,7 @@ export async function sendPasswordResetEmail(data: PasswordResetEmailData): Prom
 
     await resend.emails.send({
       from: "O'CHIU <noreply@ochiu.co>",
+      replyTo: BRAND_EMAIL, // ◀ 新增這一行
       to: data.email,
       subject: `重置密碼驗證碼 - O'CHIU`,
       html,

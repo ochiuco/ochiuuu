@@ -64,7 +64,7 @@ export default function Footer() {
                 <MessageCircle className="w-4 h-4" />
               </a>
               <a
-                href="mailto:ochiuuu@gmail.com"
+                href="mailto:ochiuuuuu@gmail.com"
                 className="w-9 h-9 border border-gray-700 flex items-center justify-center hover:border-white hover:text-white text-gray-400 transition-colors"
               >
                 <Mail className="w-4 h-4" />
